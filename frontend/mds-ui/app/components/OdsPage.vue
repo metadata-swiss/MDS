@@ -61,7 +61,13 @@ const hero = computed(() => {
         v-if="hero.image"
         #image
       >
-        <NuxtImg :src="hero.image" />
+        <NuxtImg
+          :src="hero.image"
+          alt=""
+          format="webp"
+          sizes="sm:100vw lg:640px"
+          densities="x1"
+        />
       </template>
     </Hero>
     <slot>

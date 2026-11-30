@@ -124,4 +124,9 @@ export default defineNuxtConfig({
       icons: ['ods:Spinner', 'ods:InfoCircle', 'ods:CheckmarkCircle', 'ods:Warning', 'ods:WarningCircle', 'ods:HelpCircle'],
     },
   },
+  image: {
+    ipx: {
+      maxAge: 86400,
+    },
+  },
 })

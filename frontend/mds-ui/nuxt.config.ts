@@ -109,6 +109,7 @@ export default defineNuxtConfig({
     ],
     experimental: {
       localeDetector: 'localeDetector.ts',
+      httpCacheDuration: 86400,
     },
   },
   icon: {

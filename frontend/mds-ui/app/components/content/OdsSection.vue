@@ -164,7 +164,10 @@ const slideshowChildren = computed(() => {
 })
 
 // Initialize Swiper Web Component on the client with object options via properties
-onMounted(() => {
+onMounted(async () => {
+  if (!swiperEl.value) return
+  const [{ register }] = await Promise.all([import('swiper/element/bundle'), import('swiper/css')])
+  register()
   const el = swiperEl.value as SwiperContainer
   if (!el) return
   console.debug('[OdsSection] SSR children before init:',

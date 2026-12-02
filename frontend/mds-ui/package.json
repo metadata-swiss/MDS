@@ -24,6 +24,7 @@
     "@nuxtjs/i18n": "^10.7.0",
     "@tanstack/vue-query": "^5.104.1",
     "is-absolute-url": "^5.0.0",
+    "markdown-it": "^15.0.3",
     "minisearch": "^7.2.0",
     "nuxt": "^4.2.2",
     "piveau-preview-plugin": "^2.3.3",

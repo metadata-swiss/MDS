@@ -95,12 +95,16 @@ watch(
         <p>{{ article.content }}</p>
 
         <template
-          v-if="searchResultToImage"
+          v-if="searchResultToImage?.(article)"
           #image
         >
           <NuxtImg
             :src="searchResultToImage(article)"
             :alt="article.title"
+            format="webp"
+            sizes="sm:100vw md:260px"
+            densities="x1"
+            loading="lazy"
           />
         </template>
 

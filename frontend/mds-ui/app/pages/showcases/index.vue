@@ -146,7 +146,7 @@ const sortOptions = computed(() => {
 </script>
 
 <template>
-  <OdsPage :hero="{ image: 'https://picsum.photos/1192/894/?image=29', title: t('message.showcase.hero.title') }">
+  <OdsPage :hero="{ image: '/img/placeholder-hero.jpg', title: t('message.showcase.hero.title') }">
     <template #hero-content>
       <p>
         {{ t('message.showcase.hero.text') }}

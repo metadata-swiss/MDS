@@ -5,11 +5,15 @@
     clickable
   >
     <template #image>
-      <img
+      <NuxtImg
         v-if="image"
         :src="image"
         :alt="showcase.title"
-      >
+        format="webp"
+        sizes="sm:100vw md:50vw lg:420px"
+        densities="x1"
+        loading="lazy"
+      />
     </template>
 
     <template #top-meta>

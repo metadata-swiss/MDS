@@ -82,11 +82,14 @@ useSeoMeta({
     </template>
 
     <template #hero-content>
-      <img
-        v-if="showcase.image"
-        :src="showcase.image"
+      <NuxtImg
+        v-if="showcase.images?.[0]?.image"
+        :src="showcase.images[0].image"
         :alt="showcase.title"
-      >
+        format="webp"
+        sizes="sm:100vw lg:640px"
+        densities="x1"
+      />
     </template>
 
     <template #aside-content>

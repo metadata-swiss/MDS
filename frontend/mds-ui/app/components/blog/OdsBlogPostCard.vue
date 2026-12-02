@@ -10,6 +10,10 @@
       <NuxtImg
         :src="post.image"
         :alt="post.title"
+        format="webp"
+        sizes="sm:100vw md:50vw lg:420px"
+        densities="x1"
+        loading="lazy"
       />
     </template>
 

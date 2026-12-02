@@ -174,7 +174,7 @@ ensureFound(distribution.value)
         >
           <div class="disc-image">
             <img
-              src="https://picsum.photos/120/120/?image=29"
+              src="/img/placeholder-avatar.jpg"
               :title="localize(dataset.publisher.name, locale)"
             >
           </div>

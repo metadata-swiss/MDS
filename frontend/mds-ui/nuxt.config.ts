@@ -109,6 +109,7 @@ export default defineNuxtConfig({
     ],
     experimental: {
       localeDetector: 'localeDetector.ts',
+      httpCacheDuration: 86400,
     },
   },
   icon: {
@@ -122,6 +123,11 @@ export default defineNuxtConfig({
     ],
     clientBundle: {
       icons: ['ods:Spinner', 'ods:InfoCircle', 'ods:CheckmarkCircle', 'ods:Warning', 'ods:WarningCircle', 'ods:HelpCircle'],
+    },
+  },
+  image: {
+    ipx: {
+      maxAge: 86400,
     },
   },
 })

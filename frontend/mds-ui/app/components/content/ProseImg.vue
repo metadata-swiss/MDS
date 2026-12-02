@@ -6,7 +6,9 @@
     :height="height"
     loading="lazy"
     quality="80"
-    sizes="100vw sm:50vw md:400px"
+    format="webp"
+    sizes="sm:100vw md:400px"
+    densities="x1"
   />
 </template>
 

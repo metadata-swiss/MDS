@@ -60,7 +60,10 @@ function secureLinks(state: StateCore): void {
         return
       }
       const href = String(open.attrGet('href') ?? '')
-      const close = children.findIndex((token, i) => i > index && token.type === 'link_close')
+      let close = index + 1
+      while (close < children.length && children[close].type !== 'link_close') {
+        close++
+      }
       const label = children.slice(index + 1, close).map(token => token.content).join('')
       const replacement = replacementText(label, href)
       if (replacement !== undefined) {

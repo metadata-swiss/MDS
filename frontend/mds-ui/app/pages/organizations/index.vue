@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 import OdsPage from '~/components/OdsPage.vue'
 import OdsBreadcrumbs from '~/components/OdsBreadcrumbs.vue'
@@ -9,12 +9,7 @@ import OdsNotification from '~/components/OdsNotification.vue'
 import { homePageBreadcrumb } from '~/composables/breadcrumbs'
 import { useSeoMeta } from 'nuxt/app'
 import { useI18n } from 'vue-i18n'
-import {
-  syncFacetsFromRoute,
-  useActiveFacets,
-  useFacets,
-  useFacetSync,
-} from '~/composables/useFacets'
+import { useActiveFacets, useFacets } from '~/composables/useFacets'
 import { getParentId, organizationLabel, type Organization, type OrganizationTreeNode } from '~/model/organizations'
 import { useOrganizationSearch, organizationFacets } from '~/composables/useOrganizations'
 import { useDatasetCountByOrganization } from '~/composables/useDatasets'
@@ -30,17 +25,13 @@ const onSearch = () => {
   router.push({
     name: route.name,
     query: {
+      ...route.query,
       q: searchInput.value || undefined,
     },
   })
 }
 
 const { facetRefs, resetAllFacets } = useFacets(organizationFacets)
-
-// Read the filters from the URL before searching, so they also apply when the page is rendered on the server.
-syncFacetsFromRoute({
-  facetRefs,
-})
 
 const queryParams = reactive({
   q: searchInput.value,
@@ -169,12 +160,6 @@ const breadcrumbs = [
 
 useSeoMeta({
   title: `${t('message.header.navigation.organizations')} | metadata.swiss`,
-})
-
-onMounted(() => {
-  useFacetSync({
-    facetRefs,
-  })
 })
 </script>
 

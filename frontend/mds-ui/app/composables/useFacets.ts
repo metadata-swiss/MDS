@@ -1,7 +1,7 @@
 import type { ComputedRef, MaybeRefOrGetter, WritableComputedRef } from 'vue'
-import { reactive, watch } from 'vue'
+import { computed } from 'vue'
 import type { LocationQuery } from 'vue-router'
-import { useRoute, useRouter } from '#vue-router'
+import { useI18n, useRoute, useRouter } from '#imports'
 /**
  * A filter of a search page: the values found in the results, and how many results have each value.
  */
@@ -17,89 +17,47 @@ export interface FacetItem {
   count: number
 }
 
-type FacetRefs<F extends string> = Record<F, Ref<string[]>>
-
-interface SyncFacetsFromRouteArgs {
-  facetRefs: Record<string, Ref<string[]>>
+function facetValues(query: LocationQuery, facet: string): string[] {
+  const value = query[facet] ?? []
+  // A query parameter without a value (?format) is null.
+  return (Array.isArray(value) ? value : [value]).filter((item): item is string => item !== null)
 }
 
-export function syncFacetsFromRoute({ facetRefs }: SyncFacetsFromRouteArgs) {
-  const route = useRoute()
-
-  Object.entries(facetRefs).forEach(([facet, facetRef]) => {
-    const newVal = route.query[facet] || []
-    // A query parameter without a value (?format) is null.
-    facetRef.value = (Array.isArray(newVal) ? newVal : [newVal]).filter(value => value !== null)
-  })
+function sameValues(a: string[], b: string[]) {
+  const set = new Set(a)
+  return a.length === b.length && b.every(value => set.has(value))
 }
 
+function firstPage(query: LocationQuery): LocationQuery {
+  return query.page && query.page !== '1' ? { ...query, page: '1' } : query
+}
+
+/**
+ * The selected filters of a search page, read from the URL query: back, forward and links change them like a click does.
+ * Setting a facet, or resetting all, changes the URL with one navigation and goes back to the first page.
+ */
 export function useFacets<F extends string>(facets: readonly F[]) {
   const route = useRoute()
   const router = useRouter()
 
-  // 1. Main reactive object for your logic/UI
-  const selectedFacets = reactive(
-    Object.fromEntries(facets.map(facet => [facet, [] as string[]])),
-  )
-
-  // 2. facetRefs for useSearch API (syncs with selectedFacets)
   const facetRefs = Object.fromEntries(
     facets.map(facet => [facet, computed({
-      get: () => selectedFacets[facet] ?? [],
-      set: (val: string[]) => { selectedFacets[facet] = val },
+      get: () => facetValues(route.query, facet),
+      set: (values: string[]) => {
+        if (sameValues(facetValues(route.query, facet), values)) {
+          return
+        }
+        router.push({ query: firstPage({ ...route.query, [facet]: values }) })
+      },
     })]),
   ) as Record<F, WritableComputedRef<string[]>>
 
-  // 3. Use selectedFacets everywhere in your code and UI
   function resetAllFacets() {
-    for (const key in selectedFacets) {
-      selectedFacets[key] = []
-    }
-    // Reset the 'facets' query parameter
-    const query = { ...route.query }
-    if (query.page && query.page !== '1') {
-      query.page = '1' // Reset page to 1 if facets are restored from route
-    }
-    delete query['facets']
-    router.push({ query })
+    const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => !(facets as readonly string[]).includes(key)))
+    router.push({ query: firstPage(query) })
   }
 
   return { resetAllFacets, facetRefs }
-}
-
-interface UseFacetSyncArgs<F extends string> {
-  facetRefs: FacetRefs<F>
-}
-
-export function useFacetSync<F extends string>({
-  facetRefs,
-}: UseFacetSyncArgs<F>) {
-  const route = useRoute()
-  const router = useRouter()
-
-  const facets = Object.keys(facetRefs) as F[]
-
-  const hasFacetChanged = (query: LocationQuery, facet: string, newVal: string[]) => {
-    const current = Array.isArray(query[facet]) ? query[facet] : query[facet] ? [query[facet]] : []
-    const currentValues = new Set(current)
-    return newVal.length !== currentValues.size || newVal.some(value => !currentValues.has(value))
-  }
-
-  facets.forEach((facet) => {
-    watch(facetRefs[facet], (newVal) => {
-      const query = { ...route.query }
-      if (!hasFacetChanged(route.query, facet, newVal)) {
-        return
-      }
-
-      query[facet] = newVal
-      if (query.page && query.page !== '1') {
-        query.page = '1'
-      }
-
-      router.push({ query })
-    })
-  })
 }
 
 interface UseActiveFacetsArgs {

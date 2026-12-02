@@ -11,6 +11,7 @@ import { useDatasetBreadcrumbs } from '~/composables/breadcrumbs'
 import OdsBreadcrumbs from '~/components/OdsBreadcrumbs.vue'
 import OdsDetailsTable from '~/components/dataset-detail/OdsDetailsTable.vue'
 import OdsTagList from '~/components/dataset-detail/OdsTagList.vue'
+import OdsDescription from '~/components/dataset-detail/OdsDescription.vue'
 import OdsDistributionList from '~/components/dataset-detail/OdsDistributionList.vue'
 import OdsButton from '~/components/OdsButton.vue'
 import OdsDatasetDetailHeader from '~/components/dataset-detail/OdsDatasetDetailHeader.vue'
@@ -100,7 +101,7 @@ ensureFound(datasetModel.value, query.error.value)
           {{ dataset.title }}
         </template>
         <template #description>
-          <MDC :value="dataset.description ?? ''" />
+          <OdsDescription :text="dataset.description ?? ''" />
           <div
             v-if="dataset.keywords.length > 0"
             class="keywords"

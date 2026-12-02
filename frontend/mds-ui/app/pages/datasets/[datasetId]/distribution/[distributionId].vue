@@ -16,6 +16,7 @@ import OdsHero from '~/components/OdsHero.vue'
 import { DcatApChV2DatasetAdapter } from '~/model/dataset/dcat-ap-ch-v2-dataset-adapter'
 import { useSeoMeta } from 'nuxt/app'
 import OdsTagList from '~/components/dataset-detail/OdsTagList.vue'
+import OdsDescription from '~/components/dataset-detail/OdsDescription.vue'
 import OdsItemKind from '~/components/dataset-detail/OdsItemKind.vue'
 import { ensureFound } from '~/utils/apiErrors'
 
@@ -156,7 +157,7 @@ ensureFound(distribution.value)
         {{ distribution.title }}
       </template>
       <template #description>
-        <MDC :value="distribution.description ?? ''" />
+        <OdsDescription :text="distribution.description ?? ''" />
         <div
           v-if="dataset.keywords.length > 0"
           class="keywords"

@@ -65,14 +65,11 @@ const toDatasetSearchRoute = computed(() => {
 const toDatasetSearchHref = computed(() => localePath(toDatasetSearchRoute.value))
 
 function goToDatsetSearch() {
-  console.log('got to ', toDatasetSearchHref)
   router.push(toDatasetSearchHref.value)
 }
 
-function setTagAndGotToDatasetSearch(tag: TagItem) {
-  console.log(tag)
-  console.log(toDatasetSearchHref.value)
-  console.log(toDatasetSearchRoute.value)
+function setTagAndGoToDatasetSearch(tag: TagItem) {
+  router.push(localePath({ path: '/datasets', query: { keywords: tag.label.toLowerCase() } }))
 }
 
 await suspense()
@@ -108,7 +105,7 @@ ensureFound(datasetModel.value, query.error.value)
           >
             <OdsTagList
               :tags="dataset.keywords"
-              @tag-clicked="setTagAndGotToDatasetSearch"
+              @tag-clicked="setTagAndGoToDatasetSearch"
             />
           </div>
         </template>

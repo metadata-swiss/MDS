@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, toRefs, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, reactive, ref, toRefs, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 
 import { type LocationQuery, useRoute, useRouter } from 'vue-router'
 import { useI18n } from '#imports'
@@ -16,7 +16,7 @@ import { useSeoMeta } from 'nuxt/app'
 import { clearDatasetSearchFromSessionStorage } from '~/utils/breadcrumb-session-storage'
 import { ensureAvailable } from '~/utils/apiErrors'
 import { DcatApChV2DatasetAdapter } from '~/model/dataset/dcat-ap-ch-v2-dataset-adapter'
-import { syncFacetsFromRoute, useActiveFacets, useFacets, useFacetSync } from '~/composables/useFacets'
+import { useActiveFacets, useFacets } from '~/composables/useFacets'
 
 import OdsSearchPanel from '~/components/OdsSearchPanel.vue'
 import OdsSearchResults from '~/components/OdsSearchResults.vue'
@@ -30,22 +30,8 @@ const router = useRouter()
 const route = useRoute()
 const { facetRefs, resetAllFacets } = useFacets(datasetFacets)
 
-// Read the filters from the URL before searching, so they also apply when the page is rendered on the server.
-syncFacetsFromRoute({
-  facetRefs,
-})
-
 if (import.meta.client) {
   clearDatasetSearchFromSessionStorage()
-}
-
-function resetSearch() {
-  searchInput.value = ''
-  datasetFacets.forEach((facet) => {
-    facetRefs[facet].value = []
-  })
-  queryParams.page = 0
-  queryParams.sort = undefined
 }
 
 function toSortOption(value: unknown): CatalogSearchSort | undefined {
@@ -175,16 +161,6 @@ watch(() => route.query.page, (newPage) => {
   queryParams.page = newPage ? Number(newPage) - 1 : 0
 })
 
-watch(() => route.query, (queryParam) => {
-  if (Object.keys(queryParam).length === 0) {
-    // query params are empty
-    resetSearch()
-  }
-  else {
-    // syncFacetsFromRoute()
-  }
-})
-
 watch(() => route.query.sort, (sort) => {
   queryParams.sort = toSortOption(sort)
 })
@@ -197,12 +173,6 @@ watch(() => route.query.q, (searchTerm) => {
     searchInput.value = ''
   }
   queryParams.q = searchInput.value
-})
-
-onMounted(() => {
-  useFacetSync({
-    facetRefs,
-  })
 })
 
 useSeoMeta({

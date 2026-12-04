@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '#imports'
 import { useSeoMeta } from 'nuxt/app'
@@ -10,12 +10,7 @@ import OdsBreadcrumbs from '~/components/OdsBreadcrumbs.vue'
 import { showcaseFacets as facets, usePublishedShowcases, useShowcaseSearch } from '~/composables/useShowcases'
 import OdsSearchPanel from '~/components/OdsSearchPanel.vue'
 import OdsSearchResults from '~/components/OdsSearchResults.vue'
-import {
-  syncFacetsFromRoute,
-  useActiveFacets,
-  useFacets,
-  useFacetSync,
-} from '~/composables/useFacets'
+import { useActiveFacets, useFacets } from '~/composables/useFacets'
 import OdsSortSelect from '~/components/dataset/OdsSortSelect.vue'
 import { useSorting } from '~/composables/sort'
 import OdsShowcaseCard from '~/components/showcases/OdsShowcaseCard.vue'
@@ -53,11 +48,6 @@ const initialSort = `title.${locale.value}+asc`
 const page = ref(route.query.page ? Number(route.query.page) - 1 : 0)
 const q = ref(Array.isArray(route.query.q) ? route.query.q.join(' ') : route.query.q || '')
 const sort = ref(typeof route.query.sort === 'string' ? route.query.sort.replace(/ /g, '+') : initialSort)
-
-// Read the filters from the URL before searching, so they also apply when the page is rendered on the server.
-syncFacetsFromRoute({
-  facetRefs,
-})
 
 const showcases = await usePublishedShowcases()
 const {
@@ -120,12 +110,6 @@ watch(() => route.query.q, (searchTerm) => {
     searchInput.value = ''
   }
   q.value = searchInput.value
-})
-
-onMounted(() => {
-  useFacetSync({
-    facetRefs,
-  })
 })
 
 const { selectedSort } = useSorting({

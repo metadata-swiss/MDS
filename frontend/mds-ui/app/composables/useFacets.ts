@@ -70,7 +70,5 @@ export function useActiveFacets({ facets, getAvailableFacetsLocalized }: UseActi
 
   const availableFacets = getAvailableFacetsLocalized(locale)
 
-  return computed<FacetGroup[]>(() => {
-    return availableFacets.value.filter(f => facets.includes(f.id)).sort((a, b) => a.title.localeCompare(b.title))
-  })
+  return computed<FacetGroup[]>(() => facets.flatMap(id => availableFacets.value.find(f => f.id === id) ?? []))
 }

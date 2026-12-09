@@ -26,6 +26,7 @@ import { computed } from 'vue'
 import { useI18n } from '#imports'
 
 const switchLocalePath = useSwitchLocalePath()
+const router = useRouter()
 const { t, locale, locales } = useI18n()
 
 // Props
@@ -43,7 +44,9 @@ const selectedLocale = computed({
   get: () => locale.value,
   set: (newLocale) => {
     if (newLocale !== locale.value) {
-      navigateTo(switchLocalePath(newLocale))
+      const { path, query, hash } = router.resolve(switchLocalePath(newLocale))
+      const { keywords, ...otherQuery } = query
+      navigateTo({ path, query: otherQuery, hash })
     }
   },
 })

@@ -69,7 +69,7 @@ function goToDatsetSearch() {
 }
 
 function setTagAndGoToDatasetSearch(tag: TagItem) {
-  router.push(localePath({ path: '/datasets', query: { keywords: tag.label.toLowerCase() } }))
+  router.push(localePath({ path: '/datasets', query: { keywords: `${locale.value}:${tag.label.toLowerCase()}` } }))
 }
 
 await suspense()

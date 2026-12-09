@@ -10,6 +10,7 @@ import {
   type GetSearchCountParams,
   type GetSearchParams,
   type CatalogSearchSort,
+  type LocalizedStringModel,
 } from '~~/api-client/generated/iop-core'
 import type { FacetGroup } from '~/composables/useFacets'
 import { organizationLabel } from '~/model/organizations'
@@ -19,6 +20,8 @@ import { isUnexpectedError } from '~/utils/apiErrors'
 // In the order of the original opendata.swiss filters
 export const datasetFacets = ['catalogues', 'categories', 'format', 'keywords', 'license', 'organization', 'publisher'] as const
 const KEYWORD_MIN_COUNT = 1
+
+const keywordId = (keyword: LocalizedStringModel) => `${keyword.language}:${keyword.text}`
 
 // All public datasets of iop-core are shown, not only those of the opendata.swiss catalog.
 const OPEN_DATASETS = {
@@ -119,11 +122,13 @@ export function useDatasetsSearch() {
           {
             id: 'keywords',
             title: t('message.dataset_detail.keywords'),
-            // iop-core counts the keywords of all languages together, in lower case.
-            // A selected keyword stays in the list, so that the filter still shows it as selected and doesn't drop it.
+            // iop-core counts each keyword per language, in lower case, and takes a selection back as "{language}:{text}".
+            // Only the keywords of the current language are listed. A selected keyword stays in the list, so that the
+            // filter still shows it as selected and doesn't drop it.
             items: (counts?.keywords ?? [])
-              .filter(item => item.value && ((item.count ?? 0) >= KEYWORD_MIN_COUNT || selectedKeywords.includes(item.value)))
-              .map(item => ({ id: item.value ?? '', title: item.value ?? '', count: item.count ?? 0 })),
+              .filter(({ value, count }) => value.text && (
+                (value.language === language && (count ?? 0) >= KEYWORD_MIN_COUNT) || selectedKeywords.includes(keywordId(value))))
+              .map(item => ({ id: keywordId(item.value), title: item.value.text ?? '', count: item.count ?? 0 })),
           },
           {
             id: 'license',

@@ -648,7 +648,18 @@ export interface DatasetReferenceModel {
   publisherName?: MultiLanguageModel;
 }
 
+export interface DcatCatalogDataServicesDatasetsInputModel {
+  /** @nullable */
+  dataServices?: IdModel[] | null;
+  /** @nullable */
+  datasets?: IdModel[] | null;
+}
+
 export interface DcatCatalogInputModel {
+  /** @nullable */
+  dataServices?: IdModel[] | null;
+  /** @nullable */
+  datasets?: IdModel[] | null;
   description: MultiLanguageModel;
   publisher: IdentifierNameInputModel;
   tenant: IdentifierInputModel;
@@ -658,6 +669,10 @@ export interface DcatCatalogInputModel {
 }
 
 export interface DcatCatalogModel {
+  /** @nullable */
+  dataServices?: IdModel[] | null;
+  /** @nullable */
+  datasets?: IdModel[] | null;
   description: MultiLanguageModel;
   id?: string;
   publisher: IdentifierNameModel;
@@ -686,11 +701,6 @@ export const DcatCatalogType = {
 export interface DcatCatalogResourceModel {
   resourceId?: string;
   resourceType?: DcatCatalogType;
-}
-
-export interface DcatCatalogRecordInputModel {
-  primaryTopic: DcatCatalogResourceModel;
-  themes?: null;
 }
 
 export interface DcatCatalogThemeModel {
@@ -1075,6 +1085,8 @@ export interface IopConceptInputModel {
 }
 
 export interface IopConceptModel {
+  /** @nullable */
+  codeListEntries?: CodeListEntryModel[] | null;
   codeListEntryDefaultSortProperty?: CodeListEntrySortProperty;
   /** @nullable */
   codeListEntryValueMaxLength?: number | null;
@@ -1143,6 +1155,20 @@ export const LinkedDataFormat = {
   Rdf: 'Rdf',
   JsonLd: 'JsonLd',
 } as const;
+
+export interface LocalizedStringModel {
+  /** @nullable */
+  language: string | null;
+  /** @nullable */
+  text: string | null;
+}
+
+export interface LocalizedStringModelSearchCountResultItem {
+  count?: number;
+  value: LocalizedStringModel;
+  /** @nullable */
+  searchKey?: string | null;
+}
 
 export interface UriInputModel {
   /** @nullable */
@@ -1224,6 +1250,8 @@ export interface MappingTableModel {
   publisher: IdentifierNameModel;
   registrationStatus?: RegistrationStatus;
   registrationStatusProposal?: RegistrationStatus;
+  /** @nullable */
+  relations?: MappingRelationModel[] | null;
   responsibleDeputy?: IopPersonModel;
   responsiblePerson: IopPersonModel;
   system: SystemInfoModel;
@@ -1473,14 +1501,6 @@ export interface VocabularyEntryModelSearchCountResultItem {
   searchKey?: string | null;
 }
 
-export interface StringSearchCountResultItem {
-  count?: number;
-  /** @nullable */
-  value: string | null;
-  /** @nullable */
-  searchKey?: string | null;
-}
-
 export type SearchStructureOption = typeof SearchStructureOption[keyof typeof SearchStructureOption];
 
 
@@ -1492,6 +1512,14 @@ export const SearchStructureOption = {
 export interface SearchStructureOptionSearchCountResultItem {
   count?: number;
   value: SearchStructureOption;
+  /** @nullable */
+  searchKey?: string | null;
+}
+
+export interface StringSearchCountResultItem {
+  count?: number;
+  /** @nullable */
+  value: string | null;
   /** @nullable */
   searchKey?: string | null;
 }
@@ -1510,7 +1538,7 @@ export interface SearchCountResultModel {
   /** @nullable */
   formats?: VocabularyEntryModelSearchCountResultItem[] | null;
   /** @nullable */
-  keywords?: StringSearchCountResultItem[] | null;
+  keywords?: LocalizedStringModelSearchCountResultItem[] | null;
   /** @nullable */
   licenses?: VocabularyEntryModelSearchCountResultItem[] | null;
   /** @nullable */
@@ -1634,6 +1662,13 @@ page?: number;
 pageSize?: number;
 };
 
+export type GetConceptsByIdParams = {
+/**
+ * Valid for concepts of the type CodeList only.
+ */
+includeCodeListEntries?: boolean;
+};
+
 export type GetConceptsParams = {
 conceptIdentifier?: string;
 publisherIdentifier?: string;
@@ -1749,7 +1784,7 @@ pageSize?: number;
 };
 
 export type GetConceptsCodelistEntriesSearchParams = {
-language: string;
+language?: string;
 query?: string;
 filters?: string[];
 addCodeListEntriesPaths?: boolean;
@@ -1762,7 +1797,7 @@ pageSize?: number;
 };
 
 export type GetConceptsCodelistEntriesSearchExportParams = {
-language: string;
+language?: string;
 query?: string;
 filters?: string[];
 dataFormat: CodeListEntriesDataFormat;
@@ -1993,6 +2028,10 @@ export type PostFilterConfigurationsByIdBody = {
   file?: Blob | File;
 };
 
+export type GetMappingTablesByIdParams = {
+includeRelations?: boolean;
+};
+
 export type GetMappingTablesParams = {
 mappingTableIdentifier?: string;
 publisherIdentifier?: string;
@@ -2052,6 +2091,10 @@ export type PostMappingTablesRelationsImportBody = {
 
 export type GetMappingTablesRelationsExportParams = {
 dataFormat: MappingRelationsDataFormat;
+};
+
+export type GetMappingTablesExportParams = {
+dataFormat: DataFormat;
 };
 
 export type PostMediaBody = {
@@ -3224,20 +3267,29 @@ export function useGetAuditTrailCommits<TData = Awaited<ReturnType<typeof getAud
 
 
 
-export const getGetConceptsByIdUrl = (id: string,) => {
+export const getGetConceptsByIdUrl = (id: string,
+    params?: GetConceptsByIdParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/Concepts/${encodeURIComponent(String(id))}`
+  return stringifiedParams.length > 0 ? `/api/Concepts/${encodeURIComponent(String(id))}?${stringifiedParams}` : `/api/Concepts/${encodeURIComponent(String(id))}`
 }
 
 /**
  * @summary Gets the concept with the specified id.
  */
-export const getConceptsById = async (id: string, options?: Parameters<typeof iopCoreFetch>[1]): Promise<IopConceptModel> => {
+export const getConceptsById = async (id: string,
+    params?: GetConceptsByIdParams, options?: Parameters<typeof iopCoreFetch>[1]): Promise<IopConceptModel> => {
 
-  return iopCoreFetch<IopConceptModel>(getGetConceptsByIdUrl(id),
+  return iopCoreFetch<IopConceptModel>(getGetConceptsByIdUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -3250,23 +3302,25 @@ export const getConceptsById = async (id: string, options?: Parameters<typeof io
 
 
 
-export const getGetConceptsByIdQueryKey = (id: MaybeRefOrGetter<string>,) => {
+export const getGetConceptsByIdQueryKey = (id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetConceptsByIdParams>,) => {
     return [
-    'api','Concepts',id
+    'api','Concepts',id, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetConceptsByIdQueryOptions = <TData = Awaited<ReturnType<typeof getConceptsById>>, TError = ErrorType<ProblemDetails>>(id: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+export const getGetConceptsByIdQueryOptions = <TData = Awaited<ReturnType<typeof getConceptsById>>, TError = ErrorType<ProblemDetails>>(id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetConceptsByIdParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getGetConceptsByIdQueryKey(id);
+  const queryKey =  getGetConceptsByIdQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConceptsById>>> = ({ signal }) => getConceptsById(toValue(id), { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getConceptsById>>> = ({ signal }) => getConceptsById(toValue(id),toValue(params), { signal, ...requestOptions });
 
 
 
@@ -3284,11 +3338,12 @@ export type GetConceptsByIdQueryError = ErrorType<ProblemDetails>
  */
 
 export function useGetConceptsById<TData = Awaited<ReturnType<typeof getConceptsById>>, TError = ErrorType<ProblemDetails>>(
- id: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+ id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetConceptsByIdParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetConceptsByIdQueryOptions(id,options)
+  const queryOptions = getGetConceptsByIdQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -4862,7 +4917,7 @@ export function useGetConceptsCodelistEntriesAutoComplete<TData = Awaited<Return
 
 
 export const getGetConceptsCodelistEntriesSearchUrl = (id: string,
-    params: GetConceptsCodelistEntriesSearchParams,) => {
+    params?: GetConceptsCodelistEntriesSearchParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -4886,7 +4941,7 @@ export const getGetConceptsCodelistEntriesSearchUrl = (id: string,
 }
 
 export const getConceptsCodelistEntriesSearch = async (id: string,
-    params: GetConceptsCodelistEntriesSearchParams, options?: Parameters<typeof iopCoreFetch>[1]): Promise<CodeListEntrySearchResultEntryModel[]> => {
+    params?: GetConceptsCodelistEntriesSearchParams, options?: Parameters<typeof iopCoreFetch>[1]): Promise<CodeListEntrySearchResultEntryModel[]> => {
 
   return iopCoreFetch<CodeListEntrySearchResultEntryModel[]>(getGetConceptsCodelistEntriesSearchUrl(id,params),
   {
@@ -4910,7 +4965,7 @@ export const getGetConceptsCodelistEntriesSearchQueryKey = (id: MaybeRefOrGetter
 
 
 export const getGetConceptsCodelistEntriesSearchQueryOptions = <TData = Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError = ErrorType<ProblemDetails | void>>(id: MaybeRefOrGetter<string>,
-    params: MaybeRefOrGetter<GetConceptsCodelistEntriesSearchParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+    params?: MaybeRefOrGetter<GetConceptsCodelistEntriesSearchParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -4935,7 +4990,7 @@ export type GetConceptsCodelistEntriesSearchQueryError = ErrorType<ProblemDetail
 
 export function useGetConceptsCodelistEntriesSearch<TData = Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError = ErrorType<ProblemDetails | void>>(
  id: MaybeRefOrGetter<string>,
-    params: MaybeRefOrGetter<GetConceptsCodelistEntriesSearchParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+    params?: MaybeRefOrGetter<GetConceptsCodelistEntriesSearchParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getConceptsCodelistEntriesSearch>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -10526,6 +10581,97 @@ export function useGetDcatCatalogsUserAgents<TData = Awaited<ReturnType<typeof g
 
 
 
+export const getPutDcatCatalogsResourcesUrl = (id: string,) => {
+
+
+
+
+  return `/api/DcatCatalogs/${encodeURIComponent(String(id))}/resources`
+}
+
+/**
+ * @summary Updates an existing DCAT catalog's datasets and data services.
+Temporary endpoint to be used by Admin and Partner.
+ */
+export const putDcatCatalogsResources = async (id: string,
+    dcatCatalogDataServicesDatasetsInputModel?: DcatCatalogDataServicesDatasetsInputModel, options?: Parameters<typeof iopCoreFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return iopCoreFetch<void>(getPutDcatCatalogsResourcesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dcatCatalogDataServicesDatasetsInputModel)
+  }
+);}
+
+
+
+
+
+export const getPutDcatCatalogsResourcesMutationKey = () => ['putDcatCatalogsResources'] as const;
+
+export const getPutDcatCatalogsResourcesMutationOptions = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsResources>>, TError,PutDcatCatalogsResourcesMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsResources>>, TError,PutDcatCatalogsResourcesMutationVariables, TContext> => {
+
+const mutationKey = getPutDcatCatalogsResourcesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putDcatCatalogsResources>>, PutDcatCatalogsResourcesMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putDcatCatalogsResources(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutDcatCatalogsResourcesMutationResult = NonNullable<Awaited<ReturnType<typeof putDcatCatalogsResources>>>
+    export type PutDcatCatalogsResourcesMutationBody = DcatCatalogDataServicesDatasetsInputModel | undefined
+    export type PutDcatCatalogsResourcesMutationError = ErrorType<ProblemDetails | void>
+    export type PutDcatCatalogsResourcesMutationVariables = {id: string;data?: DcatCatalogDataServicesDatasetsInputModel}
+
+    /**
+ * @summary Updates an existing DCAT catalog's datasets and data services.
+Temporary endpoint to be used by Admin and Partner.
+ */
+export const usePutDcatCatalogsResources = <TError = ErrorType<ProblemDetails | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsResources>>, TError,PutDcatCatalogsResourcesMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<typeof putDcatCatalogsResources>>,
+        TError,
+        PutDcatCatalogsResourcesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutDcatCatalogsResourcesMutationOptions(options), queryClient);
+    }
+
 export const getGetDcatCatalogsRecordsUrl = (id: string,
     params?: GetDcatCatalogsRecordsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -10543,6 +10689,7 @@ export const getGetDcatCatalogsRecordsUrl = (id: string,
 }
 
 /**
+ * @deprecated
  * @summary Gets all the records from a specific DCAT catalog.
  */
 export const getDcatCatalogsRecords = async (id: string,
@@ -10593,6 +10740,7 @@ export type GetDcatCatalogsRecordsQueryError = ErrorType<ProblemDetails | void>
 
 
 /**
+ * @deprecated
  * @summary Gets all the records from a specific DCAT catalog.
  */
 
@@ -10617,95 +10765,6 @@ export function useGetDcatCatalogsRecords<TData = Awaited<ReturnType<typeof getD
 
 
 
-export const getPostDcatCatalogsRecordsUrl = (id: string,) => {
-
-
-
-
-  return `/api/DcatCatalogs/${encodeURIComponent(String(id))}/records`
-}
-
-/**
- * @summary Creates new Dcat catalog records.
- */
-export const postDcatCatalogsRecords = async (id: string,
-    dcatCatalogRecordInputModel?: DcatCatalogRecordInputModel[], options?: Parameters<typeof iopCoreFetch>[1]): Promise<string[]> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return iopCoreFetch<string[]>(getPostDcatCatalogsRecordsUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(dcatCatalogRecordInputModel)
-  }
-);}
-
-
-
-
-
-export const getPostDcatCatalogsRecordsMutationKey = () => ['postDcatCatalogsRecords'] as const;
-
-export const getPostDcatCatalogsRecordsMutationOptions = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDcatCatalogsRecords>>, TError,PostDcatCatalogsRecordsMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postDcatCatalogsRecords>>, TError,PostDcatCatalogsRecordsMutationVariables, TContext> => {
-
-const mutationKey = getPostDcatCatalogsRecordsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDcatCatalogsRecords>>, PostDcatCatalogsRecordsMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  postDcatCatalogsRecords(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostDcatCatalogsRecordsMutationResult = NonNullable<Awaited<ReturnType<typeof postDcatCatalogsRecords>>>
-    export type PostDcatCatalogsRecordsMutationBody = DcatCatalogRecordInputModel[] | undefined
-    export type PostDcatCatalogsRecordsMutationError = ErrorType<ProblemDetails | void>
-    export type PostDcatCatalogsRecordsMutationVariables = {id: string;data?: DcatCatalogRecordInputModel[]}
-
-    /**
- * @summary Creates new Dcat catalog records.
- */
-export const usePostDcatCatalogsRecords = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDcatCatalogsRecords>>, TError,PostDcatCatalogsRecordsMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
- , queryClient?: QueryClient): UseMutationReturnType<
-        Awaited<ReturnType<typeof postDcatCatalogsRecords>>,
-        TError,
-        PostDcatCatalogsRecordsMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPostDcatCatalogsRecordsMutationOptions(options), queryClient);
-    }
-
 export const getGetDcatCatalogsRecordsFromResourceByResourceIdUrl = (resourceId: string,
     params?: GetDcatCatalogsRecordsFromResourceByResourceIdParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -10723,6 +10782,7 @@ export const getGetDcatCatalogsRecordsFromResourceByResourceIdUrl = (resourceId:
 }
 
 /**
+ * @deprecated
  * @summary Gets all the records from a specific resource.
  */
 export const getDcatCatalogsRecordsFromResourceByResourceId = async (resourceId: string,
@@ -10773,6 +10833,7 @@ export type GetDcatCatalogsRecordsFromResourceByResourceIdQueryError = ErrorType
 
 
 /**
+ * @deprecated
  * @summary Gets all the records from a specific resource.
  */
 
@@ -10807,6 +10868,7 @@ export const getGetDcatCatalogsRecordsByRecordIdUrl = (id: string,
 }
 
 /**
+ * @deprecated
  * @summary Gets a specific DCAT catalog record.
  */
 export const getDcatCatalogsRecordsByRecordId = async (id: string,
@@ -10857,6 +10919,7 @@ export type GetDcatCatalogsRecordsByRecordIdQueryError = ErrorType<ProblemDetail
 
 
 /**
+ * @deprecated
  * @summary Gets a specific DCAT catalog record.
  */
 
@@ -10880,173 +10943,6 @@ export function useGetDcatCatalogsRecordsByRecordId<TData = Awaited<ReturnType<t
 
 
 
-
-export const getPutDcatCatalogsRecordsByRecordIdUrl = (id: string,
-    recordId: string,) => {
-
-
-
-
-  return `/api/DcatCatalogs/${encodeURIComponent(String(id))}/records/${encodeURIComponent(String(recordId))}`
-}
-
-/**
- * @summary Updates an existing DCAT catalog record.
- */
-export const putDcatCatalogsRecordsByRecordId = async (id: string,
-    recordId: string,
-    dcatCatalogRecordInputModel?: DcatCatalogRecordInputModel, options?: Parameters<typeof iopCoreFetch>[1]): Promise<void> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return iopCoreFetch<void>(getPutDcatCatalogsRecordsByRecordIdUrl(id,recordId),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(dcatCatalogRecordInputModel)
-  }
-);}
-
-
-
-
-
-export const getPutDcatCatalogsRecordsByRecordIdMutationKey = () => ['putDcatCatalogsRecordsByRecordId'] as const;
-
-export const getPutDcatCatalogsRecordsByRecordIdMutationOptions = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>, TError,PutDcatCatalogsRecordsByRecordIdMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>, TError,PutDcatCatalogsRecordsByRecordIdMutationVariables, TContext> => {
-
-const mutationKey = getPutDcatCatalogsRecordsByRecordIdMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>, PutDcatCatalogsRecordsByRecordIdMutationVariables> = (props) => {
-          const {id,recordId,data} = props ?? {};
-
-          return  putDcatCatalogsRecordsByRecordId(id,recordId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PutDcatCatalogsRecordsByRecordIdMutationResult = NonNullable<Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>>
-    export type PutDcatCatalogsRecordsByRecordIdMutationBody = DcatCatalogRecordInputModel | undefined
-    export type PutDcatCatalogsRecordsByRecordIdMutationError = ErrorType<ProblemDetails | void>
-    export type PutDcatCatalogsRecordsByRecordIdMutationVariables = {id: string;recordId: string;data?: DcatCatalogRecordInputModel}
-
-    /**
- * @summary Updates an existing DCAT catalog record.
- */
-export const usePutDcatCatalogsRecordsByRecordId = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>, TError,PutDcatCatalogsRecordsByRecordIdMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
- , queryClient?: QueryClient): UseMutationReturnType<
-        Awaited<ReturnType<typeof putDcatCatalogsRecordsByRecordId>>,
-        TError,
-        PutDcatCatalogsRecordsByRecordIdMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPutDcatCatalogsRecordsByRecordIdMutationOptions(options), queryClient);
-    }
-
-export const getDeleteDcatCatalogsRecordsByRecordIdUrl = (id: string,
-    recordId: string,) => {
-
-
-
-
-  return `/api/DcatCatalogs/${encodeURIComponent(String(id))}/records/${encodeURIComponent(String(recordId))}`
-}
-
-/**
- * @summary Deletes an existing DCAT catalog record with the specified ids.
- */
-export const deleteDcatCatalogsRecordsByRecordId = async (id: string,
-    recordId: string, options?: Parameters<typeof iopCoreFetch>[1]): Promise<void> => {
-
-  return iopCoreFetch<void>(getDeleteDcatCatalogsRecordsByRecordIdUrl(id,recordId),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getDeleteDcatCatalogsRecordsByRecordIdMutationKey = () => ['deleteDcatCatalogsRecordsByRecordId'] as const;
-
-export const getDeleteDcatCatalogsRecordsByRecordIdMutationOptions = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>, TError,DeleteDcatCatalogsRecordsByRecordIdMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>, TError,DeleteDcatCatalogsRecordsByRecordIdMutationVariables, TContext> => {
-
-const mutationKey = getDeleteDcatCatalogsRecordsByRecordIdMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>, DeleteDcatCatalogsRecordsByRecordIdMutationVariables> = (props) => {
-          const {id,recordId} = props ?? {};
-
-          return  deleteDcatCatalogsRecordsByRecordId(id,recordId,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteDcatCatalogsRecordsByRecordIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>>
-
-    export type DeleteDcatCatalogsRecordsByRecordIdMutationError = ErrorType<ProblemDetails | void>
-    export type DeleteDcatCatalogsRecordsByRecordIdMutationVariables = {id: string;recordId: string}
-
-    /**
- * @summary Deletes an existing DCAT catalog record with the specified ids.
- */
-export const useDeleteDcatCatalogsRecordsByRecordId = <TError = ErrorType<ProblemDetails | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>, TError,DeleteDcatCatalogsRecordsByRecordIdMutationVariables, TContext>, request?: SecondParameter<typeof iopCoreFetch>}
- , queryClient?: QueryClient): UseMutationReturnType<
-        Awaited<ReturnType<typeof deleteDcatCatalogsRecordsByRecordId>>,
-        TError,
-        DeleteDcatCatalogsRecordsByRecordIdMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDeleteDcatCatalogsRecordsByRecordIdMutationOptions(options), queryClient);
-    }
 
 export const getGetDcatCatalogsExportByDataFormatUrl = (id: string,
     dataFormat: RdfExportFormat,) => {
@@ -11346,17 +11242,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteFilterConfigurationsByIdMutationOptions(options), queryClient);
     }
 
-export const getGetMappingTablesByIdUrl = (id: string,) => {
+export const getGetMappingTablesByIdUrl = (id: string,
+    params?: GetMappingTablesByIdParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/MappingTables/${encodeURIComponent(String(id))}`
+  return stringifiedParams.length > 0 ? `/api/MappingTables/${encodeURIComponent(String(id))}?${stringifiedParams}` : `/api/MappingTables/${encodeURIComponent(String(id))}`
 }
 
-export const getMappingTablesById = async (id: string, options?: Parameters<typeof iopCoreFetch>[1]): Promise<MappingTableModel> => {
+export const getMappingTablesById = async (id: string,
+    params?: GetMappingTablesByIdParams, options?: Parameters<typeof iopCoreFetch>[1]): Promise<MappingTableModel> => {
 
-  return iopCoreFetch<MappingTableModel>(getGetMappingTablesByIdUrl(id),
+  return iopCoreFetch<MappingTableModel>(getGetMappingTablesByIdUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -11369,23 +11274,25 @@ export const getMappingTablesById = async (id: string, options?: Parameters<type
 
 
 
-export const getGetMappingTablesByIdQueryKey = (id: MaybeRefOrGetter<string>,) => {
+export const getGetMappingTablesByIdQueryKey = (id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetMappingTablesByIdParams>,) => {
     return [
-    'api','MappingTables',id
+    'api','MappingTables',id, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetMappingTablesByIdQueryOptions = <TData = Awaited<ReturnType<typeof getMappingTablesById>>, TError = ErrorType<ProblemDetails>>(id: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+export const getGetMappingTablesByIdQueryOptions = <TData = Awaited<ReturnType<typeof getMappingTablesById>>, TError = ErrorType<ProblemDetails>>(id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetMappingTablesByIdParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getGetMappingTablesByIdQueryKey(id);
+  const queryKey =  getGetMappingTablesByIdQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMappingTablesById>>> = ({ signal }) => getMappingTablesById(toValue(id), { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMappingTablesById>>> = ({ signal }) => getMappingTablesById(toValue(id),toValue(params), { signal, ...requestOptions });
 
 
 
@@ -11400,11 +11307,12 @@ export type GetMappingTablesByIdQueryError = ErrorType<ProblemDetails>
 
 
 export function useGetMappingTablesById<TData = Awaited<ReturnType<typeof getMappingTablesById>>, TError = ErrorType<ProblemDetails>>(
- id: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+ id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetMappingTablesByIdParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesById>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
  , queryClient?: QueryClient
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetMappingTablesByIdQueryOptions(id,options)
+  const queryOptions = getGetMappingTablesByIdQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -13096,6 +13004,97 @@ export function useGetMappingTablesRelationsExport<TData = Awaited<ReturnType<ty
  ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetMappingTablesRelationsExportQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+
+export const getGetMappingTablesExportUrl = (id: string,
+    params: GetMappingTablesExportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/MappingTables/${encodeURIComponent(String(id))}/export?${stringifiedParams}` : `/api/MappingTables/${encodeURIComponent(String(id))}/export`
+}
+
+/**
+ * @summary Exports a mapping table in the Json format.
+ */
+export const getMappingTablesExport = async (id: string,
+    params: GetMappingTablesExportParams, options?: Parameters<typeof iopCoreFetch>[1]): Promise<Blob> => {
+
+  return iopCoreFetch<Blob>(getGetMappingTablesExportUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMappingTablesExportQueryKey = (id: MaybeRefOrGetter<string>,
+    params?: MaybeRefOrGetter<GetMappingTablesExportParams>,) => {
+    return [
+    'api','MappingTables',id,'export', ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMappingTablesExportQueryOptions = <TData = Awaited<ReturnType<typeof getMappingTablesExport>>, TError = ErrorType<ProblemDetails | void>>(id: MaybeRefOrGetter<string>,
+    params: MaybeRefOrGetter<GetMappingTablesExportParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesExport>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getGetMappingTablesExportQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMappingTablesExport>>> = ({ signal }) => getMappingTablesExport(toValue(id),toValue(params), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(id) !== null && toValue(id) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesExport>>, TError, TData>
+}
+
+export type GetMappingTablesExportQueryResult = NonNullable<Awaited<ReturnType<typeof getMappingTablesExport>>>
+export type GetMappingTablesExportQueryError = ErrorType<ProblemDetails | void>
+
+
+/**
+ * @summary Exports a mapping table in the Json format.
+ */
+
+export function useGetMappingTablesExport<TData = Awaited<ReturnType<typeof getMappingTablesExport>>, TError = ErrorType<ProblemDetails | void>>(
+ id: MaybeRefOrGetter<string>,
+    params: MaybeRefOrGetter<GetMappingTablesExportParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMappingTablesExport>>, TError, TData>>, request?: SecondParameter<typeof iopCoreFetch>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMappingTablesExportQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
